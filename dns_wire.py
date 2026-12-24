@@ -1,5 +1,3 @@
-"""Encoding of recursive IN/A queries and parsing of DNS answers over UDP."""
-
 import socket
 import struct
 
@@ -19,12 +17,11 @@ def make_query(query_id: int, host: bytes) -> tuple[bytes, Name]:
             or any(not 1 <= len(label) <= 63 for label in labels)):
         raise ValueError("invalid DNS name")
     name = b"".join(bytes([len(label)]) + label for label in labels)
-    header = HEADER.pack(query_id, 0x0100, 1, 0, 0, 0)  # Recursion desired
+    header = HEADER.pack(query_id, 0x0100, 1, 0, 0, 0)
     return header + name + b"\0" + QUESTION.pack(A, IN), labels
 
 
 def read_name(packet: bytes, pos: int) -> tuple[Name, int]:
-    """Decode labels, returning the offset after the original compressed name."""
     labels = []
     end = None
     length = 1
@@ -53,9 +50,8 @@ def read_name(packet: bytes, pos: int) -> tuple[Name, int]:
 
 
 def parse_answer(packet: bytes, expected: Name) -> str | None:
-    """Return an IPv4 address, ignore unrelated packets, raise on DNS failure."""
     _, flags, questions, answers, _, _ = HEADER.unpack_from(packet)
-    if flags & 0xF800 != 0x8000:  # Standard query response
+    if flags & 0xF800 != 0x8000:
         return None
     if questions != 1:
         raise ValueError("missing DNS question")
@@ -66,8 +62,6 @@ def parse_answer(packet: bytes, expected: Name) -> str | None:
         raise ValueError("DNS error response")
     pos += QUESTION.size
 
-    # Only accept records belonging to the requested name or its aliases.
-    # Record order can vary. A complete address is usable even with TC set.
     addresses = {}
     aliases = {}
     for _ in range(answers):

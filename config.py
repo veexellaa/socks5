@@ -1,5 +1,3 @@
-"""Command line and system DNS configuration. Only used at startup."""
-
 import argparse
 import sys
 from ipaddress import IPv4Address
@@ -22,7 +20,6 @@ def resolver_address(value: str) -> Address:
 def windows_dns() -> str:
     import ctypes as ct
 
-    # GetNetworkParams returns a FIXED_INFO structure followed by its DNS list.
     class DnsEntry(ct.Structure):
         pass
 
@@ -43,7 +40,7 @@ def windows_dns() -> str:
 
     get_params = ct.windll.iphlpapi.GetNetworkParams
     size = ct.c_ulong()
-    if get_params(None, ct.byref(size)) != 111:  # ERROR_BUFFER_OVERFLOW
+    if get_params(None, ct.byref(size)) != 111:
         raise OSError("cannot read Windows network configuration")
     buffer = ct.create_string_buffer(size.value)
     status = get_params(buffer, ct.byref(size))

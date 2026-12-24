@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Single-threaded SOCKS5 CONNECT proxy."""
 
 import codecs
 import errno
@@ -21,7 +20,6 @@ WRITE = selectors.EVENT_WRITE
 BUFFER_LIMIT = 64 * 1024
 DNS_TIMEOUT = 1.0
 DNS_ATTEMPTS = 3
-# Windows SelectSelector has a limited number of sockets per set.
 MAX_CLIENTS = 240 if sys.platform == "win32" else 1024
 CONNECT_ERRORS = {
     errno.ENETUNREACH: 3,
@@ -111,7 +109,6 @@ class Session:
         self.deadline = time.monotonic() + 5
 
     def handshake(self):
-        # A read may contain a partial header, several frames, or early payload.
         data = self.buffer
         if self.state == State.GREETING:
             if len(data) < 2 or len(data) < 2 + data[1]:
@@ -176,7 +173,6 @@ class Session:
         except BlockingIOError:
             query.waiting_to_send = True
         except OSError:
-            # Retry a failed UDP send only when the timer expires.
             pass
 
     def expire(self):
@@ -267,7 +263,6 @@ class Session:
             remote.forward_fin(client)
             if client.shut and remote.shut:
                 return self.close()
-            # Stop reading from a side until its peer has room for more data.
             if not client.eof and len(remote.out) < BUFFER_LIMIT:
                 client_mask |= READ
             if not remote.eof and len(client.out) < BUFFER_LIMIT:
@@ -325,7 +320,6 @@ class Proxy:
             session.update()
 
     def receive_dns(self):
-        # Limit each batch so TCP traffic and timers also get a turn.
         for _ in range(32):
             try:
                 packet, sender = self.udp.recvfrom(65535)
@@ -395,7 +389,7 @@ class Proxy:
 
 def main():
     port, resolver = parse_args()
-    codecs.lookup("idna")  # Load the domain codec before entering the event loop.
+    codecs.lookup("idna")
     try:
         proxy = Proxy(port, resolver)
         print(f"SOCKS5 127.0.0.1:{port}  DNS {resolver[0]}:{resolver[1]}", flush=True)

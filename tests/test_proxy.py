@@ -1,4 +1,3 @@
-"""Black-box checks with real loopback TCP connections and a fake UDP resolver."""
 import os
 import socket
 import struct
